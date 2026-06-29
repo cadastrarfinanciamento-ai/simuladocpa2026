@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulado I — CPA 2026</title>
+<style>
+  /* ── TOKENS ── */
+  :root {
+    --bg:        #F7F8FA;
+    --surface:   #FFFFFF;
+    --border:    #E4E7EC;
+    --text:      #111827;
+    --muted:     #6B7280;
+    --accent:    #2563EB;
+    --accent-lt: #EFF6FF;
+    --correct:   #16A34A;
+    --correct-lt:#DCFCE7;
+    --wrong:     #DC2626;
+    --wrong-lt:  #FEE2E2;
+    --radius:    14px;
+    --shadow:    0 2px 12px rgba(0,0,0,.07);
+    --transition:.22s cubic-bezier(.4,0,.2,1);
+  }
+  [data-theme="dark"] {
+    --bg:        #0F1117;
+    --surface:   #1A1D27;
+    --border:    #2A2D3A;
+    --text:      #F1F5F9;
+    --muted:     #94A3B8;
+    --accent:    #3B82F6;
+    --accent-lt: #1E3A5F;
+    --correct:   #22C55E;
+    --correct-lt:#052E16;
+    --wrong:     #EF4444;
+    --wrong-lt:  #450A0A;
+    --shadow:    0 2px 16px rgba(0,0,0,.35);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background var(--transition), color var(--transition);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 0 1.5rem;
+    height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: var(--shadow);
+    transition: background var(--transition), border-color var(--transition);
+  }
+  .header-left { display: flex; align-items: center; gap: .75rem; }
+  .logo-badge {
+    background: var(--accent); color: #fff;
+    font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+    padding: .3rem .6rem; border-radius: 6px;
+  }
+  .header-title { font-size: 1rem; font-weight: 600; color: var(--text); }
+  .header-right { display: flex; align-items: center; gap: 1rem; }
+  .timer-display {
+    font-variant-numeric: tabular-nums;
+    font-size: .95rem; font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-lt);
+    padding: .3rem .75rem; border-radius: 8px;
+    letter-spacing: .03em;
+    transition: background var(--transition), color var(--transition);
+  }
+  .timer-display.warning { background: #FEF3C7; color: #D97706; }
+  [data-theme="dark"] .timer-display.warning { background: #451A03; color: #FBBF24; }
+  .btn-icon {
+    width: 36px; height: 36px; border-radius: 8px; border: none; cursor: pointer;
+    background: var(--bg); color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; transition: background var(--transition);
+  }
+  .btn-icon:hover { background: var(--border); }
+
+  /* ── SCREENS ── */
+  .screen { display: none; flex: 1; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── SETUP SCREEN ── */
+  .setup-wrap {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 3rem 1.5rem;
+  }
+  .setup-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 2.5rem; max-width: 560px; width: 100%;
+    animation: fadeUp .4s ease both;
+  }
+  .setup-eyebrow {
+    font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: .75rem;
+  }
+  .setup-title { font-size: 1.8rem; font-weight: 700; margin-bottom: .5rem; }
+  .setup-sub { font-size: .9rem; color: var(--muted); margin-bottom: 2rem; line-height: 1.6; }
+  .setup-meta {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: .75rem; margin-bottom: 2rem;
+  }
+  .meta-box {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: .85rem 1rem;
+    transition: background var(--transition);
+  }
+  .meta-label { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .meta-value { font-size: 1.3rem; font-weight: 700; color: var(--text); margin-top: .15rem; }
+  .toggle-group { margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: .6rem; }
+  .toggle-label { font-size: .85rem; font-weight: 500; color: var(--text); }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .75rem 1rem; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; cursor: pointer;
+    transition: background var(--transition), border-color var(--transition);
+  }
+  .toggle-row:hover { border-color: var(--accent); }
+  .toggle-text { font-size: .88rem; color: var(--text); }
+  .toggle-switch {
+    width: 42px; height: 24px; border-radius: 12px;
+    background: var(--border); position: relative; transition: background .2s;
+    flex-shrink: 0;
+  }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  input[type="checkbox"]:checked + .toggle-row .toggle-switch,
+  .toggle-row.on .toggle-switch { background: var(--accent); }
+  .toggle-row.on .toggle-switch::after { transform: translateX(18px); }
+
+  .btn-primary {
+    width: 100%; padding: .85rem 1.5rem; border: none; border-radius: 10px;
+    background: var(--accent); color: #fff;
+    font-size: 1rem; font-weight: 600; cursor: pointer; letter-spacing: .01em;
+    transition: opacity .2s, transform .15s;
+  }
+  .btn-primary:hover { opacity: .9; }
+  .btn-primary:active { transform: scale(.98); }
+
+  /* ── EXAM SCREEN ── */
+  .exam-body { display: flex; flex: 1; overflow: hidden; }
+
+  /* sidebar */
+  .sidebar {
+    width: 220px; flex-shrink: 0; border-right: 1px solid var(--border);
+    background: var(--surface); overflow-y: auto; padding: 1rem .75rem;
+    display: flex; flex-direction: column; gap: .35rem;
+    transition: background var(--transition);
+  }
+  .sidebar-label {
+    font-size: .68rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--muted); padding: .25rem .5rem; margin-bottom: .25rem;
+  }
+  .q-nav-btn {
+    width: 100%; padding: .45rem .6rem; border-radius: 8px; border: none; cursor: pointer;
+    font-size: .82rem; font-weight: 500; text-align: left;
+    background: transparent; color: var(--muted);
+    display: flex; align-items: center; gap: .5rem;
+    transition: background var(--transition), color var(--transition);
+  }
+  .q-nav-btn .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0;
+    transition: background var(--transition);
+  }
+  .q-nav-btn.answered .dot { background: var(--accent); }
+  .q-nav-btn.current { background: var(--accent-lt); color: var(--accent); font-weight: 600; }
+  .q-nav-btn.current .dot { background: var(--accent); }
+  .q-nav-btn:hover:not(.current) { background: var(--bg); color: var(--text); }
+
+  /* main */
+  .exam-main { flex: 1; overflow-y: auto; padding: 2rem 1.5rem; }
+  .progress-wrap { max-width: 680px; margin: 0 auto 1.5rem; }
+  .progress-info {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: .8rem; color: var(--muted); margin-bottom: .5rem;
+  }
+  .progress-bar-bg {
+    height: 6px; border-radius: 3px; background: var(--border); overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; border-radius: 3px; background: var(--accent);
+    transition: width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  .question-card {
+    max-width: 680px; margin: 0 auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 2rem; animation: fadeUp .3s ease both;
+    transition: background var(--transition), border-color var(--transition);
+  }
+  .q-number {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--accent); margin-bottom: .75rem;
+  }
+  .q-text { font-size: 1rem; line-height: 1.75; color: var(--text); margin-bottom: 1.75rem; }
+  .q-text strong { font-weight: 700; }
+
+  .options-list { display: flex; flex-direction: column; gap: .6rem; }
+  .option-label {
+    display: flex; align-items: flex-start; gap: .85rem;
+    padding: 1rem 1.1rem; border-radius: 10px; cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--bg);
+    transition: border-color .18s, background .18s, transform .12s;
+    user-select: none;
+  }
+  .option-label:hover { border-color: var(--accent); background: var(--accent-lt); }
+  .option-label input { display: none; }
+  .option-label.selected { border-color: var(--accent); background: var(--accent-lt); }
+  .option-key {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; margin-top: .05rem;
+    border: 1.5px solid var(--border); background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .75rem; font-weight: 700; color: var(--muted);
+    transition: all .18s;
+  }
+  .option-label.selected .option-key { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .option-text { font-size: .9rem; line-height: 1.6; color: var(--text); padding-top: .05rem; }
+
+  /* result review colors */
+  .option-label.correct-answer { border-color: var(--correct); background: var(--correct-lt); }
+  .option-label.correct-answer .option-key { border-color: var(--correct); background: var(--correct); color: #fff; }
+  .option-label.wrong-answer { border-color: var(--wrong); background: var(--wrong-lt); }
+  .option-label.wrong-answer .option-key { border-color: var(--wrong); background: var(--wrong); color: #fff; }
+
+  .nav-row {
+    max-width: 680px; margin: 1.25rem auto 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  }
+  .btn-nav {
+    display: flex; align-items: center; gap: .4rem;
+    padding: .65rem 1.25rem; border-radius: 9px; border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: .88rem; font-weight: 600;
+    cursor: pointer; transition: all .18s;
+  }
+  .btn-nav:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-nav:disabled { opacity: .35; pointer-events: none; }
+  .btn-finish {
+    padding: .65rem 1.5rem; border-radius: 9px; border: none;
+    background: var(--accent); color: #fff; font-size: .88rem; font-weight: 700;
+    cursor: pointer; transition: opacity .18s, transform .12s;
+    margin-left: auto;
+  }
+  .btn-finish:hover { opacity: .9; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.45); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 1.5rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: 0 24px 60px rgba(0,0,0,.2);
+    padding: 2rem; max-width: 400px; width: 100%;
+    animation: scaleIn .25s ease;
+    border: 1px solid var(--border);
+  }
+  .modal-title { font-size: 1.15rem; font-weight: 700; margin-bottom: .5rem; }
+  .modal-sub { font-size: .88rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5; }
+  .modal-actions { display: flex; gap: .75rem; }
+  .btn-ghost {
+    flex: 1; padding: .7rem; border-radius: 9px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--text); font-size: .9rem; font-weight: 600;
+    cursor: pointer; transition: background .18s;
+  }
+  .btn-ghost:hover { background: var(--bg); }
+  .btn-confirm {
+    flex: 1; padding: .7rem; border-radius: 9px; border: none;
+    background: var(--accent); color: #fff; font-size: .9rem; font-weight: 700;
+    cursor: pointer; transition: opacity .18s;
+  }
+  .btn-confirm:hover { opacity: .9; }
+
+  /* ── RESULT SCREEN ── */
+  .result-wrap { max-width: 760px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .result-header { text-align: center; margin-bottom: 2rem; animation: fadeUp .4s ease; }
+  .result-eyebrow { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); margin-bottom: .5rem; }
+  .result-title { font-size: 2rem; font-weight: 800; margin-bottom: .35rem; }
+  .result-sub { font-size: .9rem; color: var(--muted); }
+
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+    gap: .75rem; margin-bottom: 2rem; animation: fadeUp .4s .1s ease both;
+  }
+  .stat-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    text-align: center; box-shadow: var(--shadow);
+  }
+  .stat-icon { font-size: 1.5rem; margin-bottom: .35rem; }
+  .stat-val { font-size: 1.7rem; font-weight: 800; color: var(--text); }
+  .stat-key { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-top: .2rem; }
+
+  /* chart */
+  .chart-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; margin-bottom: 2rem;
+    box-shadow: var(--shadow); animation: fadeUp .4s .2s ease both;
+  }
+  .chart-title { font-size: .85rem; font-weight: 700; margin-bottom: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .bar-chart { display: flex; flex-direction: column; gap: .55rem; }
+  .bar-row { display: flex; align-items: center; gap: .75rem; }
+  .bar-label { font-size: .8rem; font-weight: 600; color: var(--muted); width: 80px; text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 20px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+  .bar-fill.correct { background: var(--correct); }
+  .bar-fill.wrong { background: var(--wrong); }
+  .bar-fill.blank { background: var(--muted); }
+  .bar-num { font-size: .8rem; font-weight: 700; width: 28px; flex-shrink: 0; }
+
+  .result-actions { display: flex; gap: .75rem; margin-bottom: 2rem; flex-wrap: wrap; animation: fadeUp .4s .3s ease both; }
+  .btn-secondary {
+    flex: 1; min-width: 140px; padding: .75rem 1rem; border-radius: 9px;
+    border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text); font-size: .88rem; font-weight: 600; cursor: pointer;
+    transition: all .18s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* review */
+  .review-section { animation: fadeUp .4s .35s ease both; }
+  .review-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; }
+  .review-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .review-q-num { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); margin-bottom: .5rem; }
+  .review-q-text { font-size: .9rem; line-height: 1.65; margin-bottom: 1rem; }
+  .review-options { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .85rem; }
+  .review-badge {
+    display: inline-flex; align-items: center; gap: .3rem;
+    font-size: .72rem; font-weight: 700; padding: .25rem .6rem; border-radius: 6px; margin-top: .35rem;
+  }
+  .badge-correct { background: var(--correct-lt); color: var(--correct); }
+  .badge-wrong { background: var(--wrong-lt); color: var(--wrong); }
+  .badge-blank { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .explanation {
+    font-size: .82rem; line-height: 1.6; color: var(--muted);
+    border-top: 1px solid var(--border); padding-top: .75rem; margin-top: .75rem;
+  }
+  .explanation strong { color: var(--text); }
+
+  /* ── MOBILE NAV TOGGLE ── */
+  .sidebar-toggle {
+    display: none; width: 36px; height: 36px; border-radius: 8px;
+    border: none; background: var(--bg); color: var(--text); cursor: pointer;
+    font-size: 1.2rem; align-items: center; justify-content: center;
+  }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 90; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(.92); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .sidebar {
+      position: fixed; left: -240px; top: 64px; bottom: 0; z-index: 95;
+      width: 220px; transition: left .25s; border-right: 1px solid var(--border);
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-overlay.open { display: block; }
+    .sidebar-toggle { display: flex; }
+    .exam-main { padding: 1.25rem 1rem; }
+    .question-card { padding: 1.25rem; }
+    .nav-row { flex-wrap: wrap; }
+    .setup-card { padding: 1.5rem; }
+    .setup-meta { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .result-wrap { padding: 1.25rem 1rem; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="app">
+
+  <!-- ── HEADER ── -->
+  <header class="header">
+    <div class="header-left">
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Navegação">☰</button>
+      <span class="logo-badge">CPA</span>
+      <span class="header-title">Simulado I — 2026</span>
+    </div>
+    <div class="header-right">
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <button class="btn-icon" id="themeToggle" title="Alternar tema">🌙</button>
+    </div>
+  </header>
+
+  <!-- ── SETUP SCREEN ── -->
+  <section class="screen active" id="screenSetup">
+    <div class="setup-wrap">
+      <div class="setup-card">
+        <p class="setup-eyebrow">Simulado I · CPA 2026</p>
+        <h1 class="setup-title">Pronto para começar?</h1>
+        <p class="setup-sub">Esta prova contém 50 questões de múltipla escolha. O resultado só será revelado após você finalizar.</p>
+        <div class="setup-meta">
+          <div class="meta-box"><div class="meta-label">Questões</div><div class="meta-value">50</div></div>
+          <div class="meta-box"><div class="meta-label">Alternativas</div><div class="meta-value">A – D</div></div>
+          <div class="meta-box"><div class="meta-label">Tempo</div><div class="meta-value">Livre</div></div>
+          <div class="meta-box"><div class="meta-label">Gabarito</div><div class="meta-value">Ao final</div></div>
+        </div>
+        <div class="toggle-group">
+          <div class="toggle-label">Configurações</div>
+          <div class="toggle-row" id="toggleQOrder" onclick="toggleOption('shuffleQ')">
+            <span class="toggle-text">🔀 Embaralhar ordem das questões</span>
+            <div class="toggle-switch" id="switchQ"></div>
+          </div>
+          <div class="toggle-row" id="toggleAOrder" onclick="toggleOption('shuffleA')">
+            <span class="toggle-text">🔀 Embaralhar ordem das alternativas</span>
+            <div class="toggle-switch" id="switchA"></div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="startExam()">Iniciar Prova →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── EXAM SCREEN ── -->
+  <section class="screen" id="screenExam">
+    <div class="exam-body">
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+      <nav class="sidebar" id="sidebar">
+        <div class="sidebar-label">Questões</div>
+        <div id="qNavList"></div>
+      </nav>
+      <main class="exam-main">
+        <div class="progress-wrap">
+          <div class="progress-info">
+            <span id="progressText">0 de 50 respondidas</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+        </div>
+        <div id="questionArea"></div>
+        <div class="nav-row" id="navRow">
+          <button class="btn-nav" id="btnPrev" onclick="navigate(-1)" disabled>← Anterior</button>
+          <button class="btn-nav" id="btnNext" onclick="navigate(1)">Próxima →</button>
+          <button class="btn-finish" onclick="openModal()">Finalizar Prova</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ── RESULT SCREEN ── -->
+  <section class="screen" id="screenResult">
+    <div class="result-wrap">
+      <div class="result-header">
+        <p class="result-eyebrow">Resultado · CPA 2026</p>
+        <h2 class="result-title" id="resultTitle">Prova Concluída!</h2>
+        <p class="result-sub" id="resultSub"></p>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="chart-wrap">
+        <div class="chart-title">Desempenho por categoria</div>
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+      <div class="result-actions">
+        <button class="btn-secondary" onclick="restartExam()">🔄 Reiniciar com as mesmas questões</button>
+        <button class="btn-secondary" onclick="newAttempt()">✨ Nova tentativa</button>
+      </div>
+      <div class="review-section">
+        <div class="review-title">Revisão completa</div>
+        <div id="reviewList"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ── CONFIRM MODAL ── -->
+<div class="modal-overlay" id="modalConfirm">
+  <div class="modal-box">
+    <div class="modal-title">Finalizar prova?</div>
+    <div class="modal-sub" id="modalMsg">Tem certeza que deseja finalizar? Após finalizar você verá o resultado.</div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal()">Voltar</button>
+      <button class="btn-confirm" onclick="finishExam()">Sim, finalizar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   DATA — 50 questões + gabarito
+════════════════════════════════════════════════ */
+const QUESTIONS_RAW = [
+  {
+    id: 1,
+    text: `<strong>Paulo é assessor de investimentos em uma instituição financeira.</strong> Um cliente lhe solicita esclarecimento sobre como o Sistema Financeiro Nacional se organiza e funciona, pois deseja compreender quem regula, quem supervisiona e quais atores participam das operações financeiras no país.<br><br><strong>Identifique a alternativa que melhor descreve a estrutura e a dinâmica do Sistema Financeiro Nacional</strong> considerando elementos como supervisão, operadores e participantes, e a presença de bancos e caixas econômicas.`,
+    options: [
+      "O Sistema Financeiro Nacional é composto por órgãos normativos e entidades de supervisão, além de diversos operadores e participantes, como bancos e caixas econômicas, envolvendo atividades de regulação, supervisão e intermediação financeira.",
+      "A supervisão concentra-se predominantemente em bancos e caixas econômicas, ao passo que operadores de outros mercados ficam com participação regulatória reduzida.",
+      "Os operadores do sistema se limitam às instituições bancárias, sem inclusão de outros agentes relevantes na dinâmica financeira.",
+      "A estrutura do sistema apoia-se prioritariamente em mecanismos de mercado, sem atribuição relevante a órgãos normativos ou de supervisão."
+    ],
+    answer: 0,
+    explanation: "O SFN é composto por órgãos normativos (CMN, CNSP, CNPC), entidades supervisoras (Bacen, CVM, Susep, Previc) e operadores/participantes (bancos, caixas econômicas, cooperativas, corretoras etc.), abrangendo regulação, supervisão e intermediação financeira."
+  },
+  {
+    id: 2,
+    text: `<strong>Você é gerente de relacionamento em uma instituição financeira</strong> e precisa explicar a um cliente institucional as funções básicas dos principais órgãos do Sistema Financeiro Nacional.<br><br><strong>Identifique a alternativa que descreve corretamente a função principal de cada órgão listado no contexto do SFN.</strong>`,
+    options: [
+      "Banco Central: emite normas para o mercado de capitais; CVM: supervisiona instituições bancárias; SUSEP: administra operações de câmbio.",
+      "Banco Central: atua exclusivamente no controle da inflação; CVM: representa investidores em conselhos corporativos; SUSEP: gere as bolsas de valores.",
+      "Banco Central: responsável pela política fiscal; CVM: regula planos de previdência fechada; SUSEP: supervisiona corretoras de valores.",
+      "Banco Central: formula e executa a política monetária e supervisiona as instituições financeiras; CVM: regula e fiscaliza o mercado de capitais; SUSEP: regula e fiscaliza o mercado de seguros e resseguros."
+    ],
+    answer: 3,
+    explanation: "O Bacen formula e executa a política monetária e supervisiona as IFs; a CVM regula e fiscaliza o mercado de capitais (ações, debêntures, fundos etc.); a Susep regula e fiscaliza o mercado de seguros, resseguros, previdência aberta e capitalização."
+  },
+  {
+    id: 3,
+    text: `<strong>Qual é o impacto dos movimentos de taxa de juros sobre o preço dos Títulos Públicos Federais no mercado secundário?</strong>`,
+    options: [
+      "Aumento das taxas de juros geralmente eleva o preço dos títulos, devido ao aumento na demanda.",
+      "Taxas de juros mais baixas tendem a aumentar o preço dos títulos já emitidos, uma vez que rendem mais em comparação com novas emissões.",
+      "Taxas de juros não influenciam os preços dos títulos, pois são definidos no vencimento.",
+      "Os movimentos nas taxas de juros nunca impactam o investidor, já que seus pagamentos são fixos."
+    ],
+    answer: 1,
+    explanation: "Há uma relação inversa entre taxa de juros e preço de títulos. Quando as taxas caem, os títulos já emitidos com cupons mais altos ficam mais atrativos, elevando seu preço no mercado secundário. O contrário ocorre quando as taxas sobem."
+  },
+  {
+    id: 4,
+    text: `<strong>Em uma agência bancária em Recife, Ana, profissional certificada, atende Daniel, 29 anos, entregador por aplicativo</strong> que abriu conta para organizar seus recebimentos. Ele comenta que ouviu falar sobre diferentes instituições e pergunta quem define as diretrizes gerais do crédito no país e a orientação da política da moeda.<br><br><strong>Identifique, no SFN, o órgão responsável por formular a política da moeda e do crédito e estabelecer diretrizes gerais.</strong>`,
+    options: [
+      "Comissão de Valores Mobiliários (CVM).",
+      "Conselho Monetário Nacional (CMN).",
+      "Banco Central do Brasil (BACEN).",
+      "ANBIMA."
+    ],
+    answer: 1,
+    explanation: "O CMN é o órgão normativo máximo do SFN, responsável por formular a política da moeda e do crédito e estabelecer as diretrizes gerais do sistema. O Bacen executa as políticas definidas pelo CMN."
+  },
+  {
+    id: 5,
+    text: `<strong>Em uma cooperativa de crédito em Santarém (PA), Júlia atende Leandro e Camila, que administram uma microconfeitaria.</strong> Eles planejam contratar capital de giro por 18 meses e alocar a reserva de caixa em aplicação de curto prazo. O Copom elevou a Selic Meta.<br><br><strong>Aplique os efeitos típicos de uma elevação da Selic Meta e indique a orientação adequada.</strong>`,
+    options: [
+      "Para o empréstimo, o custo se eleva; para a reserva, pós-fixados atrelados à Selic passam a oferecer remuneração nominal elevada.",
+      "Para o empréstimo, o custo cai; títulos prefixados se valorizam quando a Selic sobe.",
+      "A decisão do Copom não gera efeito relevante sobre crédito ou preços de ativos no curto prazo.",
+      "O Banco Central reduz sua atuação, permitindo que a Selic efetiva permaneça distante da meta."
+    ],
+    answer: 0,
+    explanation: "Com a elevação da Selic Meta, o custo do crédito sobe (capital de giro fica mais caro). Paralelamente, aplicações pós-fixadas atreladas à Selic ou ao CDI passam a remunerar mais nominalmente, tornando-se mais atrativas para a reserva de caixa."
+  },
+  {
+    id: 6,
+    text: `<strong>Em Fortaleza, Lúcia orienta a startup Jangada Pay</strong>, que opera conta de pagamento pré-paga e avalia conceder microcrédito. A empresa considera: (I) realizar oferta pública de título de dívida; (II) firmar parceria para oferecer seguro aos compradores. O Copom elevou a Selic Meta.<br><br><strong>Analise e escolha a orientação que melhor alinha cada tema ao órgão/atuação competente no SFN.</strong>`,
+    options: [
+      "Oferta pública: Banco Central; Seguro: CVM; Selic Meta: definida pelo CMN.",
+      "Oferta pública: CVM; Seguro: Banco Central; Selic Meta: definida diretamente pelo Banco Central sem o Copom.",
+      "Oferta pública: CMN; Seguro: Susep; Conta de pagamento: CVM; Selic efetiva ajusta-se sem atuação do BC.",
+      "Oferta pública: CVM; Seguro: Susep; Conta de pagamento e concessão de crédito: Banco Central; Selic Meta: definida pelo Copom, com atuação do BC para manter a Selic efetiva próxima da meta."
+    ],
+    answer: 3,
+    explanation: "Oferta pública de valores mobiliários é competência da CVM; seguros são regulados pela Susep; contas de pagamento e concessão de crédito são supervisionados pelo Bacen; a Selic Meta é definida pelo Copom e o Bacen atua no mercado aberto para mantê-la."
+  },
+  {
+    id: 7,
+    text: `<strong>Em Londrina (PR), Roberta atende Jéssica e Eduardo, donos de um estúdio de design.</strong> Eles pretendem contratar capital de giro por 24 meses e aplicar reserva de caixa por 4 meses preservando liquidez. O Copom reduziu a Selic Meta.<br><br><strong>Aplique os efeitos típicos de uma redução da Selic Meta ao cenário e escolha a orientação adequada.</strong>`,
+    options: [
+      "Empréstimo tende a ficar menos custoso; para a reserva, pós-fixados atrelados ao CDI mantêm liquidez, porém com remuneração nominal menor após a queda.",
+      "Empréstimo fica mais caro; aplicações pós-fixadas atreladas ao CDI pagam mais com a Selic menor.",
+      "A decisão do Copom não altera o custo do crédito nem as taxas de produtos financeiros.",
+      "Empréstimo só fica mais barato se autorizado pela CVM; para a reserva, a melhor opção imediata é renda variável."
+    ],
+    answer: 0,
+    explanation: "Com a queda da Selic Meta, o custo do crédito tende a cair (capital de giro mais barato). Pós-fixados atrelados ao CDI mantêm liquidez, mas remuneram menos nominalmente — ainda são adequados para reserva de curto prazo por sua segurança e liquidez."
+  },
+  {
+    id: 8,
+    text: `<strong>Ana é analista de investimentos</strong> e revisando anotações sobre o SFN quer entender melhor o papel dos operadores em comparação com outros participantes do sistema.<br><br><strong>Qual das opções abaixo descreve corretamente a função dos operadores dentro do SFN?</strong>`,
+    options: [
+      "Os operadores atuam principalmente como reguladores do sistema financeiro.",
+      "Os operadores são responsáveis pela execução de transações financeiras no mercado.",
+      "Os operadores são responsáveis pela criação de políticas monetárias.",
+      "Os operadores supervisionam todas as instituições financeiras."
+    ],
+    answer: 1,
+    explanation: "Os operadores do SFN (bancos, corretoras, distribuidoras, cooperativas etc.) são os agentes que realizam efetivamente as transações financeiras — captam recursos, concedem crédito, intermediam investimentos. Regulação e supervisão são funções de outros órgãos."
+  },
+  {
+    id: 9,
+    text: `<strong>Paula está estudando como funcionam as instituições financeiras cooperativas</strong> e deseja saber como elas se diferenciam dos bancos tradicionais em termos de estrutura e operação.<br><br><strong>Qual das seguintes alternativas descreve corretamente uma característica fundamental das cooperativas de crédito em relação aos bancos comerciais tradicionais?</strong>`,
+    options: [
+      "As cooperativas de crédito focam exclusivamente em grandes corporações para maximizar lucros.",
+      "As cooperativas de crédito são organizações democráticas onde cada membro tem direito a um voto.",
+      "Os bancos tradicionais oferecem apenas produtos de poupança enquanto cooperativas não.",
+      "As cooperativas não podem oferecer empréstimos ou financiamentos."
+    ],
+    answer: 1,
+    explanation: "O princípio fundamental do cooperativismo é a gestão democrática: cada cooperado tem direito a um voto, independentemente do valor de sua cota-parte. As cooperativas não visam lucro — os resultados são distribuídos entre os membros (sobras)."
+  },
+  {
+    id: 10,
+    text: `<strong>Qual a principal maneira pela qual uma Fintech pode aplicar tecnologia para melhorar o acesso a serviços financeiros para um maior número de pessoas?</strong>`,
+    options: [
+      "Oferecendo consultoria financeira presencial através de agências físicas.",
+      "Focando em servir exclusivamente grandes corporações para maximizar a lucratividade.",
+      "Restringir serviços apenas a clientes que passam por pontuação de crédito rigorosa.",
+      "Desenvolver aplicativos móveis que permitam transações bancárias de qualquer lugar."
+    ],
+    answer: 3,
+    explanation: "Fintechs democratizam o acesso financeiro principalmente por meio de plataformas digitais e aplicativos móveis, eliminando a necessidade de agências físicas, reduzindo custos e permitindo transações de qualquer lugar, incluindo populações desbancarizadas."
+  },
+  {
+    id: 11,
+    text: `<strong>Ao analisar o papel da ANBIMA como autorreguladora no mercado financeiro</strong>, qual das alternativas a seguir melhor explica a importância de sua atuação para instituições financeiras e investidores?`,
+    options: [
+      "A ANBIMA atua apenas como uma divulgadora de dados econômicos.",
+      "A ANBIMA define como taxas de juros aplicadas pelas instituições financeiras.",
+      "A ANBIMA promove um ambiente transparente e confiável através de práticas de autorregulação.",
+      "A ANBIMA supervisiona diretamente todas as transações financeiras realizadas no Brasil."
+    ],
+    answer: 2,
+    explanation: "A ANBIMA é a principal autorreguladora do mercado de capitais e de investimentos no Brasil. Ela estabelece códigos de conduta, melhores práticas e padrões de transparência que promovem um ambiente mais confiável para instituições e investidores."
+  },
+  {
+    id: 12,
+    text: `<strong>Ana auxiliando Cláudia a entender como proteger seus investimentos no caso de falência de uma instituição financeira.</strong> Cláudia possui investimentos em um banco comercial e em uma cooperativa de crédito.<br><br><strong>Identifique como o FGC e o FGCCoop podem proteger os investimentos de Cláudia.</strong>`,
+    options: [
+      "O FGC pode garantir todos os tipos de investimentos que Cláudia possui tanto no banco comercial quanto na cooperativa de crédito.",
+      "O FGC se aplica aos investimentos de Cláudia no banco comercial, enquanto o FGCCoop oferece proteção às suas aplicações na cooperativa de crédito.",
+      "Cláudia não pode contar com a proteção de nenhum dos fundos, pois atua apenas em instituições de grande porte.",
+      "Os investimentos em cooperativas de crédito de Cláudia não são protegidos por nenhum fundo garantidor."
+    ],
+    answer: 1,
+    explanation: "O FGC garante depósitos e aplicações em bancos e instituições autorizadas pelo Bacen (até R$ 250 mil por CPF por conglomerado). O FGCCoop é o fundo equivalente para cooperativas de crédito filiadas ao sistema, protegendo os depósitos dos cooperados."
+  },
+  {
+    id: 13,
+    text: `<strong>Com relação ao Sistema Brasileiro de Pagamentos (SBP)</strong>, qual das seguintes alternativas exemplifica melhor sua aplicação prática nas operações financeiras diárias?`,
+    options: [
+      "O SBP facilita a liquidação de transações, assegurando que as transferências entre bancos sejam feitas de maneira rápida e segura.",
+      "O SBP ajusta as taxas de câmbio para transações internacionais.",
+      "O SBP supervisiona as políticas monetárias inovadoras pelo Banco Central.",
+      "O SBP concede crédito imediato em transações bancárias."
+    ],
+    answer: 0,
+    explanation: "O SPB (Sistema de Pagamentos Brasileiro) é a infraestrutura que garante a liquidação segura e eficiente de transferências entre bancos — incluindo TEDs, DOCs, Pix e outras transações. Ele reduz o risco sistêmico ao assegurar a finalidade dos pagamentos."
+  },
+  {
+    id: 14,
+    text: `<strong>Como o Banco Central pode aplicar medidas de política monetária para gerenciar a inflação e a liquidez no sistema financeiro?</strong>`,
+    options: [
+      "Reduzir a quantidade de títulos públicos em circulação por meio de compras no mercado aberto para aumentar a liquidez.",
+      "Manter as taxas de juros inalteradas, independentemente das pressões inflacionárias no mercado.",
+      "Limitar o crédito disponível no mercado impondo restrições diretas às taxas de juros cobradas pelos bancos comerciais.",
+      "Aumentar a quantidade de moeda em circulação para incentivar o consumo, independentemente do nível de inflação."
+    ],
+    answer: 0,
+    explanation: "Quando o Bacen compra títulos públicos no mercado aberto (operações compromissadas), injeta moeda no sistema e aumenta a liquidez. Essa é uma das principais ferramentas de política monetária expansionista para estimular a economia."
+  },
+  {
+    id: 15,
+    text: `<strong>Durante uma fase de superaquecimento econômico com altos índices de inflação</strong>, como o Banco Central pode aplicar medidas de política monetária contracionista para controlar a inflação sem desencadear uma recessão?`,
+    options: [
+      "Reduzindo a taxa de juros básicos, incentivando o consumo e o investimento imediato.",
+      "Emitir mais moeda para fornecer liquidez suficiente e evitar a escassez de dinheiro no mercado.",
+      "Aumentando as reservas obrigatórias e elevando a taxa de juros básicos para reduzir a liquidez e desacelerar a inflação.",
+      "Comprar títulos no mercado aberto para injetar capital em instituições financeiras, acelerando a circulação de dinheiro."
+    ],
+    answer: 2,
+    explanation: "A política contracionista visa reduzir a demanda agregada e conter a inflação. Os principais instrumentos são: elevar a taxa Selic (crédito mais caro), aumentar compulsórios (menos dinheiro disponível para empréstimos) e vender títulos no mercado aberto (retira liquidez)."
+  },
+  {
+    id: 16,
+    text: `<strong>Em um cenário de recessão econômica com baixa inflação e alto desemprego</strong>, como o Banco Central pode implementar uma política monetária expansionista para revitalizar o crescimento econômico?`,
+    options: [
+      "Aumentando significativamente a taxa de juros para estimular a economia através de maiores receitas de poupança.",
+      "Vendendo títulos no mercado aberto para aumentar o controle sobre o fluxo de dinheiro, limitando a expansão do crédito.",
+      "Elevar as reservas obrigatórias para garantir que o sistema bancário mantenha um nível adequado de capital de reserva.",
+      "Reduzindo a taxa de juros e comprando títulos no mercado aberto para aumentar a liquidez e estimular o consumo e o investimento."
+    ],
+    answer: 3,
+    explanation: "Política monetária expansionista: redução da taxa Selic (crédito mais barato, incentivo ao consumo e investimento) e compra de títulos no mercado aberto (injeção de liquidez). Isso estimula a demanda agregada e impulsiona o crescimento em cenários recessivos."
+  },
+  {
+    id: 17,
+    text: `<strong>André é consultor financeiro explicando a investidores estrangeiros as principais taxas de referência do Brasil.</strong> Um investidor questionou sobre as diferenças entre Taxa Selic, Taxa DI e TR.<br><br><strong>Qual é a finalidade principal da Taxa Referencial (TR) no contexto do sistema financeiro brasileiro?</strong>`,
+    options: [
+      "A TR é usada para ajustar o valor de contratos imobiliários e de algumas cadernetas de poupança, diferenciando-se das taxas do mercado interbancário.",
+      "A TR determina a política monetária do Brasil, operada paralelamente à Selic, para influenciar diretamente a inflação.",
+      "A TR é utilizada para calcular a tributação sobre investimentos estrangeiros no Brasil.",
+      "A TR serve como base para a definição das taxas de câmbio fixas pelo Banco Central."
+    ],
+    answer: 0,
+    explanation: "A TR (Taxa Referencial) é utilizada como indexador de contratos de financiamento imobiliário (SFH), FGTS e poupança (quando Selic > 8,5% a.a.). Ela não é taxa de mercado interbancário — difere da Selic e do CDI nesse aspecto."
+  },
+  {
+    id: 18,
+    text: `<strong>Rodrigo, economista independente, avalia como a variação da Taxa DI pode influenciar o mercado de títulos públicos</strong> num cenário de alta dos juros internacionais.<br><br><strong>Como a variação da Taxa DI pode afetar o mercado de títulos públicos no Brasil dentro desse contexto?</strong>`,
+    options: [
+      "Com o aumento da Taxa DI, haverá uma valorização imediata dos títulos públicos, incentivando fluxos financeiros para o Brasil.",
+      "Uma alta na Taxa DI tende a aumentar os rendimentos exigidos em títulos futuros, eventualmente impactando sua atratividade e liquidez.",
+      "A Taxa DI não é relevante para o mercado de títulos públicos, já que estas são afetadas exclusivamente pela Selic.",
+      "Com o aumento da Taxa DI, os investidores serão rigidamente penalizados em suas aplicações dolarizadas fora do país."
+    ],
+    answer: 1,
+    explanation: "A Taxa DI (CDI) é usada como referência para precificação de ativos de renda fixa. Quando sobe (em linha com a Selic), os rendimentos exigidos por novos títulos aumentam, pressionando para baixo o preço dos títulos prefixados já emitidos e afetando liquidez e atratividade."
+  },
+  {
+    id: 19,
+    text: `<strong>Laura está em seu primeiro mês como consultora de investimentos</strong> e precisa explicar a um cliente novato as diretrizes de adequação (suitability) utilizadas pela regulação de mercado.<br><br><strong>Como as diretrizes de adequação influenciam a relação entre o consultor e o investidor?</strong>`,
+    options: [
+      "As diretrizes de adequação são orientações voluntárias que não impactam diretamente as operações de investimento no Brasil.",
+      "Suitability é um conjunto de regras que endossa a tomada de decisões de investimento baseadas exclusivamente na rentabilidade histórica de uma aplicação.",
+      "O papel principal das diretrizes de adequação é limitado ao acesso a produtos complexos de alto risco para todos os investidores.",
+      "As diretrizes de adequação garantem que as recomendações de investimento sejam compatíveis com os objetivos, situação financeira e apetite ao risco do investidor."
+    ],
+    answer: 3,
+    explanation: "O suitability (API — Análise do Perfil do Investidor) garante que os produtos recomendados sejam adequados ao perfil do cliente, considerando três pilares: objetivos de investimento, situação financeira e conhecimento/experiência com produtos financeiros."
+  },
+  {
+    id: 20,
+    text: `<strong>João, investidor com perfil conservador, está interessado em um fundo arrojado.</strong> Ana, consultora, precisa aplicar as regras de adequação.<br><br><strong>Qual ação Ana deve aplicar para garantir a conformidade com as regras de adequação?</strong>`,
+    options: [
+      "Ana deve aprovar incondicionalmente o investimento, pois qualquer cliente pode assumir riscos ilimitados.",
+      "Ana deve revisar o perfil de risco de João e, caso necessário, recomendar um instrumento financeiro que se alinhe melhor com esse perfil conservador.",
+      "Ana deve dissuadir completamente João de investir, independentemente de qualquer análise.",
+      "Ana deve aplicar uma análise de adequação baseada apenas nas tendências de mercado atuais, ignorando o perfil de João."
+    ],
+    answer: 1,
+    explanation: "O suitability exige que o consultor avalie o perfil do cliente e recomende produtos adequados. Se o produto não se alinha ao perfil, deve-se alertar o cliente e recomendar alternativas mais adequadas. Não cabe aprovar incondicionalmente nem dissuadir sem análise."
+  },
+  {
+    id: 21,
+    text: `<strong>Carlos, analista financeiro, foi designado à direção de uma auditoria interna</strong> para avaliar o impacto da implementação do conceito de adequação na redução de riscos e melhoria das relações com os clientes.<br><br><strong>Qual abordagem analítica Carlos deve adotar para avaliar a efetividade da prática de adequação?</strong>`,
+    options: [
+      "Carlos deve apenas revisar relatórios financeiros passados, sem considerar o feedback direto dos clientes.",
+      "Carlos deve escrever um relatório enfatizando a importância das rentabilidades passadas na determinação das práticas de adequação.",
+      "Carlos deve focar na quantidade de produtos financeiros oferecidos e comparar com as práticas concorrentes internacionais do mercado.",
+      "Carlos deve analisar como a adequação das recomendações de investimento ao perfil dos clientes objetiva as instruções e melhora a satisfação dos investidores."
+    ],
+    answer: 3,
+    explanation: "A auditoria de suitability deve avaliar se as recomendações feitas estão alinhadas ao perfil dos clientes, se os processos de coleta de informações são adequados e se há melhora na satisfação e redução de reclamações — não apenas métricas financeiras isoladas."
+  },
+  {
+    id: 22,
+    text: `<strong>Sofia é estudante de economia e estuda as diferenças entre política fiscal e política monetária</strong> e como essas influenciam os mercados financeiros.<br><br><strong>Qual é a diferença fundamental entre a política fiscal e a política monetária no contexto do impacto econômico nos mercados financeiros?</strong>`,
+    options: [
+      "A política fiscal envolve principalmente a regulamentação bancária, enquanto a política monetária se concentra em ajustes fiscais e tributários.",
+      "A política fiscal está voltada para a administração de receitas e despesas do governo, enquanto a política monetária foca no controle da inflação e das taxas de juros.",
+      "A política fiscal tem como objetivo central o controle do câmbio, enquanto a política monetária busca gerenciamento de investimentos estrangeiros.",
+      "A política fiscal é definida pelos bancos centrais, ao passo que a política monetária é formulada pelo congresso nacional."
+    ],
+    answer: 1,
+    explanation: "Política fiscal: gestão de receitas (impostos) e despesas do governo (gastos públicos, investimentos), conduzida pelo Executivo/Legislativo. Política monetária: controle da oferta de moeda, taxas de juros e inflação, conduzida pelo Bacen/Copom."
+  },
+  {
+    id: 23,
+    text: `<strong>Marcos, analista financeiro, avalia os efeitos de uma nova política governamental que planeja aumentar gastos em infraestrutura sem aumentar impostos.</strong><br><br><strong>Como Marcos deve aplicar sua análise dos impactos potenciais dessa política fiscal expansionista nos mercados financeiros?</strong>`,
+    options: [
+      "Marcos deve ajustar suas recomendações para incluir um potencial aumento de inflação devido à melhoria da demanda agregada, observando também um impacto inicial positivo em setores de construção e infraestrutura.",
+      "Marcos deve prever uma queda imediata nos mercados de capitais, visto que o aumento dos gastos certamente desalinharia as equações de investimento.",
+      "Marcos deve aconselhar a liquidação de todos os ativos relacionados ao governo, pois o impacto negativo sobre o déficit será intenso.",
+      "Marcos deve focar apenas nos investimentos externos, já que as políticas internacionais não terão impacto imediato nos retornos."
+    ],
+    answer: 0,
+    explanation: "Política fiscal expansionista (mais gastos sem aumento de impostos) eleva a demanda agregada, podendo gerar pressões inflacionárias. Setores de construção e infraestrutura tendem a se beneficiar diretamente. Há também risco de aumento do déficit e alta de juros no médio prazo."
+  },
+  {
+    id: 24,
+    text: `<strong>Fernanda, economista-chefe, desenvolve relatório sobre como política monetária contracionista de um grande banco central pode afetar fluxos de capital para mercados emergentes, incluindo o Brasil.</strong><br><br><strong>Qual análise Fernanda deve realizar para entender o impacto dessa política nos mercados emergentes?</strong>`,
+    options: [
+      "Fernanda deve considerar que a política monetária contracionista não afetaria os mercados emergentes, pois se trata de uma política renovada por um único banco central.",
+      "Fernanda deve prever que a retirada de estímulos financeiros pode aumentar os juros globais, desencorajando investimentos em mercados emergentes devido a maiores custos de capital.",
+      "Fernanda deve concluir que a política monetária contracionista resultará na valorização imediata de todas as moedas emergentes.",
+      "Fernanda deve descartar o efeito da política monetária no Brasil, focando apenas em variações domésticas."
+    ],
+    answer: 1,
+    explanation: "Quando bancos centrais de países desenvolvidos (ex.: Fed) adotam política contracionista, os juros globais sobem. Isso torna os EUA e outros mercados desenvolvidos mais atrativos, causando saída de capital dos emergentes, desvalorização cambial e aumento do custo de financiamento externo."
+  },
+  {
+    id: 25,
+    text: `<strong>Carlos está estudando a influência das taxas de juros na economia brasileira</strong> e precisa entender o papel fundamental da taxa Selic dentro desse contexto macroeconômico.<br><br><strong>Qual é a principal função da taxa Selic na economia brasileira?</strong>`,
+    options: [
+      "A taxa Selic é utilizada exclusivamente para definir os preços de exportação de commodities brasileiras.",
+      "A taxa Selic serve como taxa básica de juros da economia, influenciando o custo do crédito e o controle inflacionário.",
+      "A taxa Selic é a principal taxa de câmbio utilizada nas negociações de moeda internacional.",
+      "A taxa Selic é utilizada para calcular a oferta de moeda no mercado interno."
+    ],
+    answer: 1,
+    explanation: "A Selic é a taxa básica de juros da economia brasileira, definida pelo Copom. Serve como referência para todas as demais taxas de juros do mercado, influenciando o custo do crédito, a atratividade de investimentos em renda fixa e, indiretamente, o controle da inflação."
+  },
+  {
+    id: 26,
+    text: `<strong>Ana, economista-chefe, prepara relatório analisando o impacto de uma redução da taxa Selic nos investimentos e no setor imobiliário brasileiro.</strong><br><br><strong>Como uma redução na taxa Selic tende a impactar os investimentos e o setor imobiliário no Brasil?</strong>`,
+    options: [
+      "Uma redução na Selic tende a tornar os investimentos em renda fixa mais atrativos, afastando investidores do setor imobiliário.",
+      "Uma redução na Selic tende a diminuir os custos de financiamento, estimulando investimentos e expandindo o setor imobiliário.",
+      "Uma redução na Selic geralmente leva a uma redução imediata na oferta de imóveis, devido ao aumento dos custos de empréstimos.",
+      "A diminuição da Selic aumenta os custos de hipotecas, contraindo o mercado de construção."
+    ],
+    answer: 1,
+    explanation: "Com a queda da Selic, os financiamentos imobiliários ficam mais baratos, aumentando a demanda por imóveis. Paralelamente, a renda fixa rende menos, tornando o setor imobiliário mais atrativo como alternativa de investimento. Ambos estimulam a expansão do setor."
+  },
+  {
+    id: 27,
+    text: `<strong>Fernando, analista de mercado, avalia o impacto de longo prazo da oscilação da Selic sobre o índice de inflação e a atratividade de títulos do Tesouro Direto.</strong><br><br><strong>Qual análise Fernando deve realizar para entender a relação entre Selic, inflação e Tesouro Direto a longo prazo?</strong>`,
+    options: [
+      "Os aumentos na Selic reduzem a inflação e reduzem a atratividade de títulos do Tesouro, já que a demanda tende a se concentrar em outros investimentos.",
+      "As oscilações na Selic têm impacto direto na inflação, mas não influenciam significativamente a atratividade dos títulos do Tesouro Direto.",
+      "A redução da Selic pode levar a um aumento na inflação e tornar títulos do Tesouro menos atrativos em comparação com outras opções de investimento de maior risco.",
+      "A Selic não exerce efeito sobre o custo real dos títulos do Tesouro Direto, pois eles estão alinhados apenas ao IPCA."
+    ],
+    answer: 2,
+    explanation: "Quando a Selic cai, a renda fixa (incluindo Tesouro Direto) remunera menos, tornando esses títulos menos atrativos frente a ativos de maior risco/retorno. Além disso, juros mais baixos tendem a estimular a demanda, podendo pressionar a inflação no longo prazo."
+  },
+  {
+    id: 28,
+    text: `<strong>Laura prepara uma apresentação sobre a B3 S.A. – Brasil, Bolsa, Balcão</strong>, reconhecida como uma das principais empresas de infraestrutura do mercado financeiro no mundo.<br><br><strong>Laura explicará corretamente a função principal da B3 em seu material ao afirmar que é:</strong>`,
+    options: [
+      "Emitir moeda e definir políticas fiscais.",
+      "Administrar recursos de poupança populares.",
+      "Facilitar a negociação de ações, títulos e derivativos, oferecendo infraestrutura de mercado.",
+      "Estabelecer a taxa Selic."
+    ],
+    answer: 2,
+    explanation: "A B3 é a bolsa de valores e mercados de balcão organizado do Brasil. Sua função principal é prover infraestrutura para negociação (pregão), registro, liquidação e custódia de ativos financeiros como ações, títulos de dívida, derivativos e câmbio."
+  },
+  {
+    id: 29,
+    text: `<strong>Como a B3 contribui para a liquidez do mercado financeiro brasileiro?</strong>`,
+    options: [
+      "Ela impõe limites de capital para instituições financeiras.",
+      "Ela oferece uma plataforma para negociações rápidas e eficientes, facilitando a compra e venda de ativos.",
+      "Ela garante um retorno fixo sobre todos os investimentos.",
+      "Ela promove apenas a comercialização de cargos governamentais."
+    ],
+    answer: 1,
+    explanation: "A B3 provê liquidez ao mercado ao oferecer uma plataforma centralizada, ágil e segura para compra e venda de ativos. Isso atrai mais participantes, reduz spreads e aumenta o volume de negociações, tornando mais fácil converter ativos em dinheiro."
+  },
+  {
+    id: 30,
+    text: `<strong>De que forma os avanços tecnológicos na B3 impactam a eficiência das negociações?</strong>`,
+    options: [
+      "Eles reduziram os custos operacionais e melhoraram a precisão e a velocidade das transações, aumentando a demanda e a liquidez.",
+      "Eles aumentam o tempo de execução de ordens devido à complexidade técnica.",
+      "Eles limitam as opções de negociação devido a sistemas antiquados.",
+      "Eles fazem os preços dos ativos permanecerem constantes independentemente da oferta e da demanda."
+    ],
+    answer: 0,
+    explanation: "Os avanços tecnológicos na B3 (como o sistema PUMA Trading) reduziram custos, aumentaram velocidade e precisão das execuções, permitiram negociação algorítmica e de alta frequência, e ampliaram o acesso ao mercado — resultando em maior liquidez e eficiência."
+  },
+  {
+    id: 31,
+    text: `<strong>Márcia aplicou R$ 100.000,00 na caderneta de poupança.</strong> Durante a aplicação, a Taxa Selic foi de 9% ao ano e a TR mensal foi de 0,1%. Ela deseja saber o saldo após um mês.<br><br><strong>Calcule o saldo da caderneta de poupança após um mês com a Selic a 9%.</strong>`,
+    options: [
+      "R$ 100.450,00",
+      "R$ 100.600,00",
+      "R$ 100.500,00",
+      "R$ 100.505,00"
+    ],
+    answer: 1,
+    explanation: "Com Selic > 8,5% a.a., a poupança rende 0,5% a.m. + TR. Rendimento: 0,5% de R$ 100.000 = R$ 500 + TR de 0,1% = R$ 100. Total = R$ 100.600,00. (Saldo = R$ 100.000 × 1,005 × 1,001 = R$ 100.600,50 ≈ R$ 100.600,00)"
+  },
+  {
+    id: 32,
+    text: `<strong>Carlos decidiu investir R$ 100.000,00 em uma caderneta de poupança.</strong> A Selic foi de 7% ao ano (≈ 0,5833% ao mês) e a TR ficou em 0,1% ao mês. Carlos quer saber o saldo após um mês.<br><br><strong>Calcule o saldo da caderneta de poupança de Carlos após um mês com a Selic a 7%.</strong>`,
+    options: [
+      "R$ 100.508,72",
+      "R$ 100.250,50",
+      "R$ 100.260,00",
+      "R$ 100.270,00"
+    ],
+    answer: 0,
+    explanation: "Com Selic ≤ 8,5% a.a., a poupança rende 70% da Selic + TR. 70% de 0,5833% a.m. = 0,4083% a.m. Mais TR de 0,1%: 0,4083% + 0,1% = 0,5083%. Saldo = R$ 100.000 × 1,005083 = R$ 100.508,30 ≈ R$ 100.508,72."
+  },
+  {
+    id: 33,
+    text: `<strong>Clara, jovem empreendedora, se pergunta quais são as principais diferenças entre as fintechs e instituições financeiras tradicionais</strong>, especialmente em termos de tecnologia e serviço ao cliente.<br><br><strong>Qual é uma característica distintiva das fintechs em relação às instituições financeiras tradicionais?</strong>`,
+    options: [
+      "As fintechs operam com restrições menos rigorosas do que os bancos tradicionais.",
+      "Fintechs utilizam tecnologias inovadoras para oferecer serviços financeiros mais eficientes e acessíveis.",
+      "As fintechs não fornecem acesso a serviços de pagamento, focando apenas em consultoria financeira.",
+      "Fintechs deliberações de física têm presença extensiva para competir no mercado."
+    ],
+    answer: 1,
+    explanation: "A principal característica distintiva das fintechs é o uso intensivo de tecnologia (IA, big data, cloud, APIs) para oferecer serviços financeiros mais ágeis, baratos e acessíveis, muitas vezes sem a estrutura física e os custos dos bancos tradicionais."
+  },
+  {
+    id: 34,
+    text: `<strong>Roberto, proprietário de pequena empresa de comércio eletrônico, escreve sobre a evolução do acesso financeiro para pequenos empresários no cenário atual.</strong><br><br><strong>Como as fintechs transformaram o acesso aos serviços financeiros para consumidores e pequenas empresas?</strong>`,
+    options: [
+      "Elas limitam o acesso a serviços financeiros a grandes corporações devido a capacidades tecnológicas limitadas.",
+      "Elas aumentam a complexidade do acesso financeiro devido às exigências tecnológicas avançadas para o consumidor final.",
+      "Elas oferecem plataformas digitais que eliminam barreiras de entrada, permitindo acesso facilitado a serviços como empréstimos, pagamentos e investimentos.",
+      "Elas substituem completamente as instituições financeiras tradicionais, eliminando a necessidade de bancos no ecossistema financeiro."
+    ],
+    answer: 2,
+    explanation: "Fintechs democratizaram o acesso a serviços financeiros ao criar plataformas digitais simples e acessíveis, eliminando burocracia e reduzindo custos. Pequenas empresas e consumidores agora acessam crédito, investimentos e pagamentos pelo smartphone."
+  },
+  {
+    id: 35,
+    text: `<strong>O mercado financeiro está se transformando com a chegada das fintechs, que desafiam instituições tradicionais a revisar suas estratégias.</strong><br><br><strong>Qual é o impacto potencial das fintechs sobre o mercado financeiro tradicional?</strong>`,
+    options: [
+      "A presença de fintechs garante a obsolescência instantânea das instituições financeiras tradicionais.",
+      "As fintechs introduzem inovações que podem aumentar a eficiência e a concorrência no mercado financeiro, forçando as instituições tradicionais a inovar também.",
+      "As Fintechs não têm impacto significativo nos mercados tradicionais devido à sua escala limitada e alcance restrito.",
+      "As fintechs aumentam a burocracia financeira devido a regulamentações cada vez mais rigorosas impostos pelo mercado."
+    ],
+    answer: 1,
+    explanation: "As fintechs atuam como agentes disruptivos que aumentam a concorrência, forçando bancos tradicionais a inovar, melhorar serviços e reduzir custos. O resultado é positivo para os consumidores. As fintechs não eliminam os bancos, mas os pressionam a evoluir."
+  },
+  {
+    id: 36,
+    text: `<strong>As operações de mercado aberto realizadas pelo Banco Central são ferramentas cruciais no controle da liquidez.</strong><br><br><strong>Como as operações de mercado aberto provenientes do Banco Central impactam a liquidez no sistema financeiro?</strong>`,
+    options: [
+      "Apenas adicione liquidez permanentemente ao sistema financeiro.",
+      "Regular a quantidade de dinheiro em circulação, comprando ou vendendo títulos, a fim de estabilizar a economia conforme políticas monetárias.",
+      "Aumentaram o volume de moedas estrangeiras no mercado interno.",
+      "Impedir totalmente flutuações no mercado externo, mantendo taxas decorrentes."
+    ],
+    answer: 1,
+    explanation: "As operações de mercado aberto (open market) permitem ao Bacen regular a liquidez: comprando títulos, injeta reais no sistema (expansionista); vendendo títulos, retira reais (contracionista). É o principal instrumento para manter a Selic próxima da meta."
+  },
+  {
+    id: 37,
+    text: `<strong>O Banco Central do Brasil desempenha um papel vital na economia nacional.</strong> Entre suas diversas atribuições, qual se destaca como responsabilidade primordial?<br><br><strong>Qual é uma das principais responsabilidades do Banco Central do Brasil?</strong>`,
+    options: [
+      "Emitir legislação para empresas privadas no Brasil.",
+      "Regular a produção industrial e as exportações no Brasil.",
+      "Gerenciar as reservas internacionais do país e executar a política cambial.",
+      "Administrar o sistema de previdência social brasileiro."
+    ],
+    answer: 2,
+    explanation: "Entre as principais atribuições do Bacen estão: executar a política monetária, supervisionar as IFs, administrar as reservas internacionais do Brasil e executar a política cambial — comprando e vendendo moeda estrangeira para regular o câmbio."
+  },
+  {
+    id: 38,
+    text: `<strong>No mercado financeiro, o rating de crédito avalia o risco de inadimplência dos emissores de títulos.</strong><br><br><strong>Qual é a principal influência do rating de crédito?</strong>`,
+    options: [
+      "Garantir a rentabilidade dos investimentos em todos os cenários econômicos.",
+      "Avaliar a capacidade de um emissor de cumprir com suas obrigações financeiras, indicando o risco associado.",
+      "Definir diretamente as taxas de câmbio para todas as transações internacionais.",
+      "Estimar o crescimento econômico de um país ao longo de um ano fiscal."
+    ],
+    answer: 1,
+    explanation: "O rating de crédito (emitido por agências como S&P, Moody's, Fitch) avalia a capacidade e a disposição de um emissor (empresa, governo) de honrar suas dívidas. É um indicador de risco de crédito que influencia a taxa de juros exigida pelos investidores."
+  },
+  {
+    id: 39,
+    text: `<strong>No mundo dos investimentos, os ratings de crédito são fundamentais para determinar a atratividade dos títulos de dívida.</strong><br><br><strong>Como os ratings de crédito impactam as decisões de investimento?</strong>`,
+    options: [
+      "Ratings altos geralmente atraem investidores devido à percepção de menor risco de crédito e maior segurança de retorno.",
+      "Ratings mais baixos obrigam investidores a venderem automaticamente seus ativos.",
+      "Ratings afetam apenas investidores institucionais e não têm impacto sobre investidores individuais.",
+      "Ratings de crédito não têm influência sobre o custo do empréstimo para um emissor."
+    ],
+    answer: 0,
+    explanation: "Emissores com rating alto (investment grade) são percebidos como mais seguros, atraindo mais investidores e pagando juros menores. Ratings baixos (speculative grade/junk) exigem juros maiores para compensar o risco, aumentando o custo de captação do emissor."
+  },
+  {
+    id: 40,
+    text: `<strong>Em economias emergentes, o rebaixamento no rating de crédito pode variar a atratividade para investidores.</strong><br><br><strong>Qual pode ser o impacto de um downgrade no rating de crédito sobre uma economia emergente?</strong>`,
+    options: [
+      "Aumenta automaticamente o fluxo de investimentos estrangeiros devido à redução do risco percebido.",
+      "Pode elevar os custos de financiamento, reduzir a confiança dos investidores e desencadear saídas de capital.",
+      "Garante melhorias imediatas na balança comercial devido a novas parcerias de crédito.",
+      "Torna nulas todas as obrigações contratuais de dívida devidos aos credores internacionais."
+    ],
+    answer: 1,
+    explanation: "Um downgrade sinaliza maior risco ao mercado, aumentando os juros exigidos nos títulos, encarecendo o financiamento externo e provocando fuga de capitais. Isso pressiona o câmbio, eleva a inflação importada e pode desencadear uma espiral de deterioração fiscal."
+  },
+  {
+    id: 41,
+    text: `<strong>O risco de liquidez é uma preocupação central para as instituições financeiras.</strong><br><br><strong>Qual dos seguintes conceitos é fundamental para compreender o risco de liquidez em uma instituição financeira?</strong>`,
+    options: [
+      "A capacidade da instituição de diversificar seus investimentos em ativos de longo prazo de alta rentabilidade.",
+      "O impacto das flutuações das taxas de juros sobre a rentabilidade geral de longo prazo da instituição.",
+      "A proporção entre ativos ilíquidos e o patrimônio total investido pela instituição.",
+      "A habilidade da instituição de cumprir suas obrigações financeiras de curto prazo sem causar impactos negativos em suas operações."
+    ],
+    answer: 3,
+    explanation: "Risco de liquidez é a incapacidade de uma instituição de honrar suas obrigações no curto prazo sem incorrer em perdas significativas. O conceito central é a capacidade de converter ativos em caixa rapidamente para atender demandas de saque ou vencimentos."
+  },
+  {
+    id: 42,
+    text: `<strong>Pedro é diretor financeiro de um pequeno banco regional</strong> que experimentou aumento inesperado em transações de saque. Para gerenciar, precisa obter liquidez rapidamente sem comprometer a estabilidade financeira.<br><br><strong>Qual das seguintes abordagens é mais crítica para Pedro aplicar para mitigar a situação?</strong>`,
+    options: [
+      "Pedro deve focar em vender ativos de longo prazo, mesmo com uma perda, para aumentar rapidamente a liquidez.",
+      "Pedro deve analisar as linhas de crédito disponíveis e utilizar acordos de recompra para obter liquidez imediata.",
+      "Pedro deve reduzir automaticamente o crédito disponível aos clientes para preservar o encarteiramento de liquidez.",
+      "Pedro deve focar em aumentar imediatamente as taxas de retorno sobre ativos ilíquidos."
+    ],
+    answer: 1,
+    explanation: "Em crises de liquidez, a melhor estratégia é usar instrumentos de curto prazo como acordos de recompra (repos) — onde o banco vende títulos com compromisso de recompra — e linhas de crédito emergenciais. Isso evita a venda forçada de ativos com desconto."
+  },
+  {
+    id: 43,
+    text: `<strong>Eduardo, novo analista em um banco de investimentos, precisa diferenciar as aplicações e impactos dos swaps cambiais.</strong><br><br><strong>Qual é a principal função do swap cambial no contexto econômico-financeiro?</strong>`,
+    options: [
+      "Prover proteção contra a variação cambial, permitindo que as empresas cubram a exposição ao risco das flutuações nas taxas de câmbio.",
+      "Facilitar a emissão de títulos de governo em moeda estrangeira.",
+      "Assegurar taxas de câmbio fixas por decreto governamental para o controle da inflação.",
+      "Servir como um mecanismo para reduzir a taxa básica de juros no mercado nacional."
+    ],
+    answer: 0,
+    explanation: "O swap cambial é um instrumento derivativo onde duas partes trocam fluxos financeiros em moedas diferentes. Para empresas com dívidas ou receitas em moeda estrangeira, serve como hedge cambial, protegendo contra oscilações nas taxas de câmbio."
+  },
+  {
+    id: 44,
+    text: `<strong>Letícia, gerente de risco em empresa importadora, busca minimizar o impacto das flutuações cambiais nos custos de importação.</strong><br><br><strong>Como Letícia pode aplicar swaps cambiais para reduzir o risco cambial nas operações de importação?</strong>`,
+    options: [
+      "Letícia deve ajustar as taxas de juros domésticas para refletir o custo real de importação.",
+      "Letícia deve usar swaps cambiais para garantir uma taxa de câmbio fixa para suas transações futuras, neutralizando o impacto das flutuações do mercado.",
+      "Letícia deve comprar e vender moeda estrangeira diretamente para influência sobre taxas internacionais.",
+      "Letícia deve aplicar investimentos domésticos apenas em moeda local, evitando estratégias cambiais complexas."
+    ],
+    answer: 1,
+    explanation: "Para proteger custos de importação, Letícia pode contratar um swap cambial que trava a taxa de câmbio futura: ela paga em BRL uma taxa fixa e recebe o equivalente em USD (ou vice-versa), neutralizando o impacto de variações cambiais no custo de importação."
+  },
+  {
+    id: 45,
+    text: `<strong>Fernando, CFO, analisa a eficiência dos swaps cambiais usados para gerenciar o portfólio de divisas da empresa.</strong><br><br><strong>Qual abordagem analítica Fernando deve adotar para avaliar a eficácia dos swaps cambiais no gerenciamento de risco de câmbio?</strong>`,
+    options: [
+      "Fernando deve revisar apenas os contratos de swaps que obtiveram ganhos financeiros, descartando aqueles com resultados negativos.",
+      "Fernando deve considerar uma expansão automática do uso de swaps, independentemente das condições do mercado atual.",
+      "Fernando deve analisar se o uso de swaps cambiais tem consistentemente estabilizado os fluxos de caixa previstos, comparando com períodos sem o uso de swaps.",
+      "Fernando deve concentrar-se unicamente nas tendências do mercado do futuro, sem revisitar a eficácia dos swaps antigos."
+    ],
+    answer: 2,
+    explanation: "A análise de eficácia do hedge deve comparar a volatilidade dos fluxos de caixa nos períodos com e sem uso de swaps. Se os swaps estabilizaram os fluxos, foram eficazes. Avaliar apenas contratos lucrativos seria uma análise enviesada e incompleta."
+  },
+  {
+    id: 46,
+    text: `<strong>Para compreender o risco de crédito enfrentado por uma instituição financeira</strong>, qual é o conceito central a ser considerado?`,
+    options: [
+      "A habilidade da instituição em capitalizar sobre a volatilidade dos valores de mercado para aumentar lucros.",
+      "A probabilidade de um mutuário não cumprir suas obrigações contratuais, resultando em uma perda financeira para a instituição.",
+      "O efeito das mudanças nas políticas fiscais sobre a estrutura de capital da instituição.",
+      "A habilidade da instituição de liquidar seus ativos de longo prazo a um preço justo em mercados secundários."
+    ],
+    answer: 1,
+    explanation: "Risco de crédito é fundamentalmente o risco de inadimplência: a probabilidade de que o tomador (empresa, pessoa física ou governo) não honre suas obrigações contratuais (principal e/ou juros), causando perda financeira ao credor."
+  },
+  {
+    id: 47,
+    text: `<strong>Clara, gerente de carteira de crédito, acompanha aumento nas transações de empréstimos corporativos após mudança na política econômica.</strong> Ela está preocupada com o potencial aumento do risco de crédito e precisa ajustar seu modelo de análise.<br><br><strong>Qual estratégia Clara deve priorizar para ajustar seu modelo de avaliação de crédito?</strong>`,
+    options: [
+      "Clara deve incorporar indicadores econômicos atuais e setoriais para reavaliar a probabilidade de inadimplência dos clientes.",
+      "Clara deve focar exclusivamente em dados históricos de crédito dos últimos cinco anos para determinar a pontuação.",
+      "Clara deve reduzir os critérios de avaliação de risco para atrair mais clientes e expandir o portfólio.",
+      "Clara deve manter o modelo de crédito atual inalterado para garantir estabilidade nas aprovações."
+    ],
+    answer: 0,
+    explanation: "Em cenários de instabilidade econômica, modelos de crédito baseados apenas em histórico podem ser insuficientes. Clara deve incorporar indicadores macroeconômicos atuais (crescimento do PIB, desemprego, inadimplência setorial) para reavaliar os riscos prospectivos."
+  },
+  {
+    id: 48,
+    text: `<strong>Qual conceito é essencial para a compreensão do risco de mercado em uma instituição financeira?</strong>`,
+    options: [
+      "A capacidade de prever todas as mudanças regulatórias que afetam diretamente as margens de lucro.",
+      "A exposição da carteira de investimentos da instituição à variação nos preços de mercado, taxas de câmbio e taxas de juros.",
+      "A eficiência da instituição no gerenciamento de seus custos operacionais em relação à receita total.",
+      "A capacidade da instituição de vender seus títulos a investidores institucionais de maneira eficiente."
+    ],
+    answer: 1,
+    explanation: "Risco de mercado é a exposição das posições da instituição a variações adversas nos preços de mercado: oscilações nas taxas de juros, de câmbio, nos preços de ações e commodities. É mensurado por métricas como VaR (Value at Risk) e análise de sensibilidade."
+  },
+  {
+    id: 49,
+    text: `<strong>Miguel, analista de investimentos, notou que flutuações cambiais afetam os retornos de investimentos internacionais do fundo.</strong><br><br><strong>Qual abordagem Miguel deve priorizar para entender e gerenciar o risco de mercado associado às flutuações cambiais?</strong>`,
+    options: [
+      "Miguel deve aplicar análise técnica, focada exclusivamente nos movimentos históricos dos preços de moedas.",
+      "Miguel deve restringir o portfólio de ativos domésticos para evitar riscos cambiais.",
+      "Miguel deve usar uma análise de sensibilidade para avaliar como variações cambiais específicas impactam o valor do portfólio.",
+      "Miguel deve manter uma abordagem inerte, aguardando a estabilização natural do mercado cambial."
+    ],
+    answer: 2,
+    explanation: "A análise de sensibilidade (stress test cambial) é a abordagem mais adequada: simula o impacto de variações específicas (ex.: +10%, -15%) na taxa de câmbio sobre o valor do portfólio, permitindo quantificar a exposição e definir estratégias de hedge."
+  },
+  {
+    id: 50,
+    text: `<strong>Os investidores no mercado de renda fixa têm a opção de escolher entre títulos prefixados e pós-fixados.</strong><br><br><strong>Qual é a diferença entre títulos de renda fixa prefixados e pós-fixados?</strong>`,
+    options: [
+      "Prefixados têm seu retorno atrelado a indicadores econômicos, enquanto pós-fixados têm rendimentos definidos no início.",
+      "Prefixados oferecem rendimento ajustado conforme a inflação, enquanto pós-fixados oferecem rendimento fixo.",
+      "Prefixados têm seu rendimento definido no momento da aplicação, enquanto pós-fixados têm rendimento atrelado a índices como o CDI.",
+      "Ambos têm rendimento apenas definido no vencimento, não dependendo de variáveis econômicas."
+    ],
+    answer: 2,
+    explanation: "Prefixados: a taxa de rentabilidade é definida no momento da contratação (ex.: 12% a.a.), garantindo previsibilidade. Pós-fixados: o rendimento varia conforme um indexador (CDI, Selic, IPCA), sendo conhecido apenas ao longo ou ao final do investimento."
+  }
+];
+
+/* ════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════ */
+let questions = [];
+let answers = [];
+let current = 0;
+let timerInterval = null;
+let startTime = null;
+let elapsed = 0;
+let examFinished = false;
+let opts = { shuffleQ: false, shuffleA: false };
+
+/* ════════════════════════════════════════════════
+   THEME
+════════════════════════════════════════════════ */
+const themeToggle = document.getElementById('themeToggle');
+let dark = localStorage.getItem('cpa_theme') === 'dark';
+applyTheme();
+themeToggle.addEventListener('click', () => { dark = !dark; applyTheme(); });
+function applyTheme() {
+  document.body.dataset.theme = dark ? 'dark' : 'light';
+  themeToggle.textContent = dark ? '☀️' : '🌙';
+  localStorage.setItem('cpa_theme', dark ? 'dark' : 'light');
+}
+
+/* ════════════════════════════════════════════════
+   SIDEBAR MOBILE
+════════════════════════════════════════════════ */
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+});
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+/* ════════════════════════════════════════════════
+   TOGGLE OPTIONS
+════════════════════════════════════════════════ */
+function toggleOption(key) {
+  opts[key] = !opts[key];
+  const sw = key === 'shuffleQ' ? document.getElementById('switchQ') : document.getElementById('switchA');
+  const row = key === 'shuffleQ' ? document.getElementById('toggleQOrder') : document.getElementById('toggleAOrder');
+  sw.parentElement === row ? null : null;
+  if (opts[key]) { row.classList.add('on'); } else { row.classList.remove('on'); }
+}
+
+/* ════════════════════════════════════════════════
+   SHUFFLE
+════════════════════════════════════════════════ */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ════════════════════════════════════════════════
+   TIMER
+════════════════════════════════════════════════ */
+function startTimer() {
+  startTime = Date.now() - elapsed * 1000;
+  timerInterval = setInterval(updateTimer, 1000);
+}
+function updateTimer() {
+  elapsed = Math.floor((Date.now() - startTime) / 1000);
+  document.getElementById('timerDisplay').textContent = formatTime(elapsed);
+  if (elapsed > 5400) document.getElementById('timerDisplay').classList.add('warning');
+}
+function formatTime(s) {
+  const h = String(Math.floor(s / 3600)).padStart(2, '0');
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return `${h}:${m}:${sec}`;
+}
+function stopTimer() { clearInterval(timerInterval); }
+
+/* ════════════════════════════════════════════════
+   LOCALSTORAGE
+════════════════════════════════════════════════ */
+function saveState() {
+  localStorage.setItem('cpa_answers', JSON.stringify(answers));
+  localStorage.setItem('cpa_current', current);
+  localStorage.setItem('cpa_elapsed', elapsed);
+  localStorage.setItem('cpa_qorder', JSON.stringify(questions.map(q => q.id)));
+  if (opts.shuffleA) {
+    const aorders = questions.map(q => q._optOrder);
+    localStorage.setItem('cpa_aorder', JSON.stringify(aorders));
+  }
+}
+function loadState() {
+  const savedAnswers = localStorage.getItem('cpa_answers');
+  const savedCurrent = localStorage.getItem('cpa_current');
+  const savedElapsed = localStorage.getItem('cpa_elapsed');
+  const savedQOrder = localStorage.getItem('cpa_qorder');
+  if (savedAnswers && savedQOrder) {
+    const qids = JSON.parse(savedQOrder);
+    const ordered = qids.map(id => QUESTIONS_RAW.find(q => q.id === id)).filter(Boolean);
+    if (ordered.length === QUESTIONS_RAW.length) {
+      questions = ordered;
+      const savedAOrder = localStorage.getItem('cpa_aorder');
+      if (savedAOrder) {
+        const aorders = JSON.parse(savedAOrder);
+        questions.forEach((q, i) => { q._optOrder = aorders[i]; });
+      } else {
+        questions.forEach(q => { q._optOrder = q.options.map((_, i) => i); });
+      }
+      answers = JSON.parse(savedAnswers);
+      current = parseInt(savedCurrent) || 0;
+      elapsed = parseInt(savedElapsed) || 0;
+      return true;
+    }
+  }
+  return false;
+}
+function clearState() {
+  ['cpa_answers','cpa_current','cpa_elapsed','cpa_qorder','cpa_aorder'].forEach(k => localStorage.removeItem(k));
+}
+
+/* ════════════════════════════════════════════════
+   START EXAM
+════════════════════════════════════════════════ */
+function startExam() {
+  // try restore
+  const restored = loadState();
+  if (!restored) {
+    questions = opts.shuffleQ ? shuffle(QUESTIONS_RAW) : [...QUESTIONS_RAW];
+    questions.forEach(q => {
+      const order = opts.shuffleA ? shuffle(q.options.map((_, i) => i)) : q.options.map((_, i) => i);
+      q._optOrder = order;
+    });
+    answers = new Array(questions.length).fill(null);
+    current = 0; elapsed = 0;
+  }
+  showScreen('screenExam');
+  buildSidebar();
+  renderQuestion();
+  startTimer();
+  window.onbeforeunload = e => {
+    if (!examFinished) { e.preventDefault(); e.returnValue = ''; }
+  };
+}
+
+/* ════════════════════════════════════════════════
+   RENDER
+════════════════════════════════════════════════ */
+function buildSidebar() {
+  const list = document.getElementById('qNavList');
+  list.innerHTML = '';
+  questions.forEach((q, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'q-nav-btn' + (answers[i] !== null ? ' answered' : '') + (i === current ? ' current' : '');
+    btn.innerHTML = `<span class="dot"></span>Questão ${i + 1}`;
+    btn.onclick = () => { goTo(i); closeSidebar(); };
+    btn.id = `qnav-${i}`;
+    list.appendChild(btn);
+  });
+}
+
+function updateSidebar() {
+  questions.forEach((_, i) => {
+    const btn = document.getElementById(`qnav-${i}`);
+    if (!btn) return;
+    btn.className = 'q-nav-btn' + (answers[i] !== null ? ' answered' : '') + (i === current ? ' current' : '');
+  });
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const area = document.getElementById('questionArea');
+  const optOrder = q._optOrder;
+
+  let optHtml = '';
+  optOrder.forEach(origIdx => {
+    const letter = String.fromCharCode(65 + optOrder.indexOf(origIdx));
+    const selected = answers[current] === origIdx;
+    optHtml += `
+      <label class="option-label ${selected ? 'selected' : ''}" onclick="selectOption(${origIdx}, this.parentElement)">
+        <input type="radio" name="q${current}" ${selected ? 'checked' : ''}>
+        <span class="option-key">${letter}</span>
+        <span class="option-text">${q.options[origIdx]}</span>
+      </label>`;
+  });
+
+  area.innerHTML = `
+    <div class="question-card">
+      <div class="q-number">Questão ${current + 1} de ${questions.length}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="options-list">${optHtml}</div>
+    </div>`;
+
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === questions.length - 1;
+
+  updateProgress();
+  updateSidebar();
+  saveState();
+}
+
+function selectOption(origIdx, container) {
+  answers[current] = origIdx;
+  container.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  updateProgress();
+  updateSidebar();
+  saveState();
+}
+
+function updateProgress() {
+  const answered = answers.filter(a => a !== null).length;
+  const pct = Math.round((answered / questions.length) * 100);
+  document.getElementById('progressText').textContent = `${answered} de ${questions.length} respondidas`;
+  document.getElementById('progressPct').textContent = `${pct}%`;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function navigate(dir) { goTo(current + dir); }
+function goTo(idx) {
+  if (idx < 0 || idx >= questions.length) return;
+  current = idx;
+  renderQuestion();
+  document.querySelector('.exam-main').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ════════════════════════════════════════════════
+   MODAL
+════════════════════════════════════════════════ */
+function openModal() {
+  const blank = answers.filter(a => a === null).length;
+  const msg = blank > 0
+    ? `Você ainda tem <strong>${blank} questão(ões) sem resposta</strong>. Tem certeza que deseja finalizar? Após finalizar você verá o resultado.`
+    : 'Tem certeza que deseja finalizar? Após finalizar você verá o resultado.';
+  document.getElementById('modalMsg').innerHTML = msg;
+  document.getElementById('modalConfirm').classList.add('open');
+}
+function closeModal() { document.getElementById('modalConfirm').classList.remove('open'); }
+
+/* ════════════════════════════════════════════════
+   FINISH
+════════════════════════════════════════════════ */
+function finishExam() {
+  closeModal();
+  stopTimer();
+  examFinished = true;
+  window.onbeforeunload = null;
+  clearState();
+  showScreen('screenResult');
+  buildResult();
+}
+
+function buildResult() {
+  let correct = 0, wrong = 0, blank = 0;
+  questions.forEach((q, i) => {
+    if (answers[i] === null) blank++;
+    else if (answers[i] === q.answer) correct++;
+    else wrong++;
+  });
+  const pct = Math.round((correct / questions.length) * 100);
+  const nota = (correct / questions.length * 10).toFixed(1);
+
+  document.getElementById('resultTitle').textContent = pct >= 70 ? '🎉 Parabéns!' : pct >= 50 ? '📚 Bom esforço!' : '💪 Continue estudando!';
+  document.getElementById('resultSub').textContent = `Você acertou ${correct} de ${questions.length} questões (${pct}% de aproveitamento)`;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-box"><div class="stat-icon">✅</div><div class="stat-val">${correct}</div><div class="stat-key">Acertos</div></div>
+    <div class="stat-box"><div class="stat-icon">❌</div><div class="stat-val">${wrong}</div><div class="stat-key">Erros</div></div>
+    <div class="stat-box"><div class="stat-icon">⬜</div><div class="stat-val">${blank}</div><div class="stat-key">Em branco</div></div>
+    <div class="stat-box"><div class="stat-icon">📊</div><div class="stat-val">${pct}%</div><div class="stat-key">Aproveitamento</div></div>
+    <div class="stat-box"><div class="stat-icon">🏆</div><div class="stat-val">${nota}</div><div class="stat-key">Nota final</div></div>
+    <div class="stat-box"><div class="stat-icon">⏱️</div><div class="stat-val">${formatTime(elapsed)}</div><div class="stat-key">Tempo gasto</div></div>
+  `;
+
+  // chart
+  const chartHtml = [
+    { label: 'Acertos', val: correct, cls: 'correct', color: 'var(--correct)' },
+    { label: 'Erros', val: wrong, cls: 'wrong', color: 'var(--wrong)' },
+    { label: 'Em branco', val: blank, cls: 'blank', color: 'var(--muted)' },
+  ].map(r => `
+    <div class="bar-row">
+      <div class="bar-label">${r.label}</div>
+      <div class="bar-track"><div class="bar-fill ${r.cls}" style="width:${(r.val/questions.length*100).toFixed(1)}%"></div></div>
+      <div class="bar-num">${r.val}</div>
+    </div>`).join('');
+  document.getElementById('barChart').innerHTML = chartHtml;
+
+  // review
+  const reviewHtml = questions.map((q, i) => {
+    const userAns = answers[i];
+    const isCorrect = userAns === q.answer;
+    const isBlank = userAns === null;
+    const order = q._optOrder;
+
+    let badge = '';
+    if (isBlank) badge = `<span class="review-badge badge-blank">⬜ Não respondida</span>`;
+    else if (isCorrect) badge = `<span class="review-badge badge-correct">✅ Correta</span>`;
+    else badge = `<span class="review-badge badge-wrong">❌ Incorreta</span>`;
+
+    const optHtml = order.map(origIdx => {
+      let cls = '';
+      if (origIdx === q.answer) cls = 'correct-answer';
+      else if (origIdx === userAns && !isCorrect) cls = 'wrong-answer';
+      const letter = String.fromCharCode(65 + order.indexOf(origIdx));
+      return `<label class="option-label ${cls}" style="pointer-events:none;cursor:default">
+        <span class="option-key">${letter}</span>
+        <span class="option-text">${q.options[origIdx]}</span>
+      </label>`;
+    }).join('');
+
+    return `<div class="review-card">
+      <div class="review-q-num">Questão ${i + 1} ${badge}</div>
+      <div class="review-q-text">${q.text}</div>
+      <div class="review-options">${optHtml}</div>
+      <div class="explanation"><strong>Explicação:</strong> ${q.explanation}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('reviewList').innerHTML = reviewHtml;
+}
+
+/* ════════════════════════════════════════════════
+   RESTART
+════════════════════════════════════════════════ */
+function restartExam() {
+  answers = new Array(questions.length).fill(null);
+  current = 0; elapsed = 0; examFinished = false;
+  showScreen('screenExam');
+  buildSidebar();
+  renderQuestion();
+  startTimer();
+  window.onbeforeunload = e => { if (!examFinished) { e.preventDefault(); e.returnValue = ''; } };
+  window.scrollTo(0,0);
+}
+function newAttempt() {
+  stopTimer();
+  elapsed = 0; examFinished = false;
+  showScreen('screenSetup');
+  document.getElementById('timerDisplay').textContent = '00:00:00';
+  document.getElementById('timerDisplay').classList.remove('warning');
+}
+
+/* ════════════════════════════════════════════════
+   SCREEN SWITCH
+════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ════════════════════════════════════════════════
+   RESTORE ON LOAD
+════════════════════════════════════════════════ */
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('cpa_answers');
+  if (saved) {
+    const confirmed = confirm('Encontramos uma prova em andamento. Deseja continuar de onde parou?');
+    if (confirmed) { startExam(); }
+    else { clearState(); }
+  }
+});
+</script>
+</body>
+</html>
